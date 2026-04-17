@@ -8,55 +8,44 @@
     <style>
         body { font-family: sans-serif; text-align: center; margin: 0; padding: 20px; background: #222; color: white; }
         #reader { width: 100%; max-width: 500px; margin: 20px auto; border-radius: 10px; overflow: hidden; background: #000; }
-        .btn-start { background: #1a73e8; color: white; padding: 15px 30px; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; }
-        #status { margin-top: 15px; color: #aaa; }
+        #status { margin-top: 15px; color: #00ff00; font-weight: bold; }
     </style>
 </head>
 <body>
-    <h2>🚀 เครื่องสแกนบาร์โค้ด</h2>
-    
-    <div id="setup">
-        <button class="btn-start" onclick="startScanner()">📸 เริ่มเปิดกล้อง</button>
-    </div>
-
+    <h3>🚀 Scanning...</h3>
     <div id="reader"></div>
-    <div id="status">รอการกดปุ่มเพื่อเริ่มงาน...</div>
+    <div id="status">กำลังเริ่มต้นกล้อง...</div>
 
     <script>
+        // เริ่มสแกนทันทีที่หน้าเว็บโหลด
         function startScanner() {
-            document.getElementById('setup').style.display = 'none';
-            document.getElementById('status').innerText = "กำลังขอสิทธิ์เข้าถึงกล้อง...";
-
             const html5QrCode = new Html5Qrcode("reader");
-            
-            const qrCodeSuccessCallback = (decodedText) => {
-                // เมื่อสแกนติด ให้ส่งข้อมูลกลับหา Google Sheets
-                if (window.opener) {
-                    window.opener.postMessage({
-                        type: 'BARCODE_RESULT',
-                        value: decodedText
-                    }, "*"); 
-                    
-                    document.getElementById('status').innerHTML = "✅ ส่งข้อมูลสำเร็จ: " + decodedText;
-                    // ปิดตัวเองหลังส่ง 0.5 วินาที
-                    setTimeout(() => window.close(), 500);
-                } else {
-                    alert("สแกนติดแล้ว: " + decodedText + "\n(กรุณาเปิดจากหน้า Google Sheets เท่านั้น)");
+            const config = { fps: 15, qrbox: { width: 250, height: 150 } };
+
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                config, 
+                (decodedText) => {
+                    // เมื่อสแกนติด
+                    if (window.opener) {
+                        // ส่งค่ากลับไปยัง Google Sheets
+                        window.opener.postMessage({
+                            type: 'BARCODE_RESULT',
+                            value: decodedText
+                        }, "*"); 
+                        
+                        document.getElementById('status').innerText = "✅ ส่งข้อมูล: " + decodedText;
+                        setTimeout(() => window.close(), 600); // ปิดหน้าต่างเอง
+                    }
                 }
-            };
-
-            const config = { fps: 10, qrbox: { width: 250, height: 150 } };
-
-            // เริ่มรันกล้อง (โหมดกล้องหลัง facingMode: environment)
-            html5QrCode.start({ facingMode: "environment" }, config, qrCodeSuccessCallback)
-            .then(() => {
-                document.getElementById('status').innerText = "กล้องทำงานแล้ว กรุณาสแกนบาร์โค้ด";
-            })
-            .catch(err => {
-                document.getElementById('status').innerText = "เกิดข้อผิดพลาด: " + err;
-                document.getElementById('setup').style.display = 'block';
+            ).catch(err => {
+                document.getElementById('status').style.color = "red";
+                document.getElementById('status').innerText = "กล้องมีปัญหา: " + err;
             });
         }
+
+        // รันทันที
+        window.onload = startScanner;
     </script>
 </body>
 </html>
