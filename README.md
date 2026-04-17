@@ -1,2 +1,0 @@
-# my-scanner
-barcode sacnner
